@@ -1,0 +1,123 @@
+# ============================================================================
+# Android APK Build — Project Cypher: Shadow Duel LAN
+# ============================================================================
+#
+# PREREQUISITES:
+#   - Set GitHub Secret: UNITY_LICENSE (or UNITY_SERIAL + UNITY_EMAIL + UNITY_PASSWORD)
+#     See MOBILE_BUILD_GUIDE.md or run "Unity - Activate License" first.
+#
+# HOW TO USE (from your phone):
+#   1. GitHub repo -> Actions tab -> "Build - Android APK"
+#   2. Tap "Run workflow" -> "Run workflow"
+#   3. Wait ~15-25 minutes for the green checkmark
+#   4. Scroll down to "Artifacts" -> download "ShadowDuel-LAN-APK"
+#   5. Extract the zip -> install ProjectCypher_ShadowDuel_LAN.apk on 2 Android phones!
+# ============================================================================
+
+name: "Build - Android APK"
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - 'ProjectCypher_Unity/Assets/**'
+      - 'ProjectCypher_Unity/Packages/**'
+      - 'ProjectCypher_Unity/ProjectSettings/**'
+      - '.github/workflows/build-android.yml'
+
+jobs:
+  build-android:
+    name: Build Android APK (Unity 2022.3.20f1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      # ----------------------------------------------------------------
+      # 1. Validate Unity License secret before pulling large image
+      # ----------------------------------------------------------------
+      - name: Check Unity license secrets
+        env:
+          HAS_LICENSE: ${{ secrets.UNITY_LICENSE != '' }}
+          HAS_SERIAL: ${{ secrets.UNITY_SERIAL != '' && secrets.UNITY_EMAIL != '' && secrets.UNITY_PASSWORD != '' }}
+        run: |
+          if [ "$HAS_LICENSE" != "true" ] && [ "$HAS_SERIAL" != "true" ]; then
+            echo "::error::Missing Unity license secret! Add UNITY_LICENSE (from .ulf file) OR UNITY_SERIAL + UNITY_EMAIL + UNITY_PASSWORD in Repo Settings -> Secrets and variables -> Actions. See MOBILE_BUILD_GUIDE.md."
+            exit 1
+          fi
+          echo "Unity license secret detected."
+
+      # ----------------------------------------------------------------
+      # 2. Checkout repository
+      # ----------------------------------------------------------------
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ----------------------------------------------------------------
+      # 3. Cache Unity Library to speed up repeat builds
+      # ----------------------------------------------------------------
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: ProjectCypher_Unity/Library
+          key: Library-Android-2022.3.20f1-${{ hashFiles('ProjectCypher_Unity/Assets/**', 'ProjectCypher_Unity/Packages/**', 'ProjectCypher_Unity/ProjectSettings/**') }}
+          restore-keys: |
+            Library-Android-2022.3.20f1-
+            Library-Android-
+
+      # ----------------------------------------------------------------
+      # 4. Free runner disk space for Unity Android Docker image (~15GB+)
+      # ----------------------------------------------------------------
+      - name: Free disk space
+        run: |
+          echo "=== Disk before cleanup ==="
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk /usr/local/share/boost /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          sudo apt-get clean || true
+          echo "=== Disk after cleanup ==="
+          df -h /
+
+      # ----------------------------------------------------------------
+      # 5. Build Release APK using GameCI + CypherAndroidBuilder
+      # ----------------------------------------------------------------
+      - name: Build Unity Project for Android
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 2022.3.20f1
+          targetPlatform: Android
+          projectPath: ProjectCypher_Unity
+          buildsPath: build
+          buildName: Android
+          buildMethod: ProjectCypher.EditorTools.CypherAndroidBuilder.BuildAndroidApkCli
+          manualExit: true
+          androidExportType: androidPackage
+          androidTargetSdkVersion: AndroidApiLevelAuto
+          versioning: None
+
+      # ----------------------------------------------------------------
+      # 6. Verify and upload APK artifact
+      # ----------------------------------------------------------------
+      - name: Verify APK output
+        run: |
+          echo "Searching for built APKs..."
+          APK_COUNT=$(find build ProjectCypher_Unity/Builds -name "*.apk" -type f 2>/dev/null | wc -l)
+          find build ProjectCypher_Unity/Builds -name "*.apk" -type f -exec ls -lh {} \; 2>/dev/null || true
+          if [ "$APK_COUNT" -eq 0 ]; then
+            echo "::error::No .apk file was produced!"
+            exit 1
+          fi
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShadowDuel-LAN-APK
+          path: |
+            build/**/*.apk
+            ProjectCypher_Unity/Builds/Android/*.apk
+          if-no-files-found: error
+          retention-days: 30

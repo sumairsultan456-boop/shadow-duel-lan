@@ -1,0 +1,62 @@
+# ============================================================================
+# Unity License Activation — Project Cypher: Shadow Duel LAN
+# ============================================================================
+#
+# HOW TO USE (100% from your Android phone):
+#
+#  1. Open your GitHub repo in browser -> "Actions" tab -> "Unity - Activate License"
+#  2. Tap "Run workflow" -> "Run workflow"
+#  3. Wait ~1-2 minutes for the green checkmark
+#  4. Open the completed run -> scroll to "Artifacts" -> download "Unity_Activation_File"
+#  5. Extract the zip on your phone to get "Unity_v2022.3.20f1.alf"
+#  6. Open https://license.unity3d.com/manual in your phone browser (sign in with Unity ID)
+#  7. Upload the .alf file.
+#     - If "Unity Personal Edition" is hidden on the next page, see MOBILE_BUILD_GUIDE.md
+#       for the 1-tap mobile browser snippet to reveal it.
+#  8. Download the resulting "Unity_v2022.3.20f1.ulf" file
+#  9. Copy the ENTIRE XML contents of the .ulf file
+# 10. Go to GitHub repo -> Settings -> Secrets and variables -> Actions -> "New repository secret"
+#     - Name:  UNITY_LICENSE
+#     - Value: paste the entire .ulf XML contents
+# 11. Run the "Build - Android APK" workflow!
+# ============================================================================
+
+name: "Unity - Activate License"
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  request-activation-file:
+    name: Request Unity Activation File (.alf)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate Unity 2022.3.20f1 manual activation file (.alf)
+        run: |
+          echo "Pulling Unity 2022.3.20f1 base container and generating .alf..."
+          docker run --rm \
+            -v "${{ github.workspace }}:/work" \
+            -w /work \
+            unityci/editor:ubuntu-2022.3.20f1-base-3 \
+            bash -lc 'UNITY_BIN=$(command -v unity-editor || echo /opt/unity/Editor/Unity); "$UNITY_BIN" -quit -batchmode -nographics -createManualActivationFile -logFile /dev/stdout' || true
+
+          ls -la "${{ github.workspace }}"
+          ALF_FILE=$(find "${{ github.workspace }}" -maxdepth 1 -name "Unity_v*.alf" | head -n 1)
+          if [ -z "$ALF_FILE" ]; then
+            echo "::error::Failed to generate Unity_v2022.3.20f1.alf"
+            exit 1
+          fi
+          echo "Generated activation file: $ALF_FILE"
+
+      - name: Upload activation file (.alf) as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Unity_Activation_File
+          path: Unity_v*.alf
+          if-no-files-found: error
+          retention-days: 7
