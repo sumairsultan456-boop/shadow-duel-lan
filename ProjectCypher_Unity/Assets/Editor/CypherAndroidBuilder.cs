@@ -20,6 +20,7 @@ namespace ProjectCypher.EditorTools
     /// </summary>
     public static class CypherAndroidBuilder
     {
+        CypherSceneBootstrap.EnsureScene();
         private const string ScenePath = "Assets/Scenes/MainScene.unity";
         private const string DefaultOutputApkPath = "Builds/Android/ProjectCypher_ShadowDuel_LAN.apk";
 
