@@ -6,42 +6,42 @@ using System.IO;
 
 namespace ProjectCypher.EditorTools
 {
-    [InitializeOnLoad]
     public static class CypherSceneBootstrap
     {
-        private const string ScenePath = "Assets/Scenes/MainMenu.unity";
-
-        static CypherSceneBootstrap()
+        public static void EnsureScene()
         {
-            EditorApplication.delayCall += EnsureScene;
-        }
+            const string folder = "Assets/Scenes";
+            const string path = folder + "/MainMenu.unity";
 
-        private static void EnsureScene()
-        {
-            if (!Directory.Exists("Assets/Scenes"))
-                Directory.CreateDirectory("Assets/Scenes");
+            if (!Directory.Exists(folder))
+                Directory.CreateDirectory(folder);
 
-            if (!File.Exists(ScenePath))
+            Scene scene;
+
+            if (File.Exists(path))
             {
-                Scene scene = EditorSceneManager.NewScene(
+                scene = EditorSceneManager.OpenScene(
+                    path, OpenSceneMode.Single);
+            }
+            else
+            {
+                scene = EditorSceneManager.NewScene(
                     NewSceneSetup.DefaultGameObjects,
-                    NewSceneMode.Single
-                );
+                    NewSceneMode.Single);
 
-                GameObject camera = GameObject.Find("Main Camera");
-
-                if (camera != null)
-                    camera.name = "Main Camera";
-
-                EditorSceneManager.SaveScene(scene, ScenePath);
+                EditorSceneManager.SaveScene(scene, path);
             }
 
             EditorBuildSettings.scenes = new[]
             {
-                new EditorBuildSettingsScene(ScenePath, true)
+                new EditorBuildSettingsScene(path, true)
             };
 
-            AssetDatabase.Refresh();
+            AssetDatabase.SaveAssets();
+
+            Debug.Log(
+                "[CypherSceneBootstrap] Scene registered: " +
+                path + " | Valid: " + scene.IsValid());
         }
     }
 }
