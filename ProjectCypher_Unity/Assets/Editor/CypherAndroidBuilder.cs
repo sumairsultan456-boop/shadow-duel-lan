@@ -42,7 +42,7 @@ namespace ProjectCypher.EditorTools
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
-            PlayerSettings.Android.internetAccess = AndroidInternetAccess.Require;
+            PlayerSettings.Android.forceInternetPermission = true;
             EditorUserBuildSettings.buildAppBundle = false;
 
             EnsureShaderIncluded("Sprites/Default");
