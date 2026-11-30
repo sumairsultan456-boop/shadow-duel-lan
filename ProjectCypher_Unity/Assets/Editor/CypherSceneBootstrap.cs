@@ -11,7 +11,7 @@ namespace ProjectCypher.EditorTools
         public static void EnsureScene()
         {
             const string folder = "Assets/Scenes";
-            const string path = folder + "/MainMenu.unity";
+            const string path = folder + "/MainScene.unity";
 
             if (!Directory.Exists(folder))
                 Directory.CreateDirectory(folder);
